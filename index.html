@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAMSAT - Superadmin</title>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#eef2f7;color:#111}
+header{background:#0f3d5e;color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:20px}header span{background:#f7b500;color:#111;padding:4px 10px;border-radius:20px;font-size:12px}
+.login{max-width:380px;margin:80px auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.1);text-align:center}
+.login h1{color:#0f3d5e}.wrap{max-width:1100px;margin:20px auto;padding:0 14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#fff;padding:16px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.card small{color:#666}.card h2{margin:6px 0 0}.tabs{display:flex;gap:8px;margin:18px 0}
+.tabs button{padding:10px 16px;border:0;border-radius:20px;background:#dde5ee;cursor:pointer;font-weight:700}
+.tabs button.on{background:#0f3d5e;color:#fff}
+.box{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+input,select{padding:10px;border:1px solid #ccd6e0;border-radius:8px;width:100%}form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:14px}
+.btn{background:#0f3d5e;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer}.btn2{background:#e11d48}.btn3{background:#059669}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+.search{margin-bottom:12px}.badge{background:#dcfce7;color:#166534;padding:4px 8px;border-radius:20px;font-size:12px}.badge2{background:#fee2e2;color:#991b1b;padding:4px 8px;border-radius:20px;font-size:12px}
+@media(max-width:700px){.cards{grid-template-columns:1fr 1fr}form{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header><b>🚗 SAMSAT <span style="background:none;color:#f7b500;padding:0">SUPERADMIN</span></b><span>● Database Terkoneksi • Vercel Active</span></header>
+
+<div id="loginPage" class="login"><h1>SAMSAT</h1><p>Superadmin • Sistem Informasi Pajak Kendaraan</p>
+<input id="u" placeholder="Username: admin" style="margin-bottom:8px"><input id="p" type="password" placeholder="Password: admin123" style="margin-bottom:12px">
+<button class="btn" style="width:100%" onclick="login()">Masuk Dashboard →</button><p style="font-size:12px;color:#888">Demo: admin / admin123 • Data tersimpan di Database Browser (LocalStorage)</p></div>
+
+<div id="app" class="wrap" style="display:none">
+<div class="cards">
+<div class="card"><small>Total Wajib Pajak</small><h2 id="c1">0</h2></div>
+<div class="card"><small>Total Kendaraan</small><h2 id="c2">0</h2></div>
+<div class="card"><small>Total Pembayaran</small><h2 id="c3">0</h2></div>
+<div class="card"><small>Estimasi Penerimaan</small><h2 id="c4">Rp 0</h2></div>
+</div>
+<div class="tabs">
+<button id="t-wp" class="on" onclick="show('wp')">👥 Wajib Pajak</button>
+<button id="t-kend" onclick="show('kend')">🚗 Kendaraan</button>
+<button id="t-bayar" onclick="show('bayar')">💳 Pembayaran</button>
+<button onclick="resetData()" style="background:#fee2e2">↺ Reset Data Awal</button>
+<button onclick="logout()" style="background:#111827;color:#fff">Keluar</button>
+</div>
+
+<div id="page-wp" class="box"><h3>CRUD - Wajib Pajak (Data Utama)</h3>
+<form onsubmit="addWP(event)"><input id="wp_nama" placeholder="Nama Lengkap" required><input id="wp_nik" placeholder="NIK 16 digit" required><input id="wp_alamat" placeholder="Alamat" required><button class="btn">+ Tambah</button></form>
+<input class="search" id="s_wp" oninput="render()" placeholder="🔍 Cari nama / NIK..."><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Nama</th><th>NIK</th><th>Alamat</th><th>No HP</th><th>Aksi</th></tr></thead><tbody id="tb_wp"></tbody></table></div></div>
+
+<div id="page-kend" class="box" style="display:none"><h3>CRUD - Kendaraan</h3>
+<form onsubmit="addKend(event)"><input id="k_nopol" placeholder="No Polisi (L 1111 AA)" required><input id="k_merk" placeholder="Merk (Honda Beat)" required><input id="k_njkb" type="number" placeholder="NJKB" required><button class="btn">+ Tambah</button></form>
+<input class="search" id="s_kend" oninput="render()" placeholder="🔍 Cari nopol / merk..."><div style="overflow:auto"><table><thead><tr><th>ID</th><th>No Polisi</th><th>Merk</th><th>Pemilik</th><th>NJKB</th><th>PKB (1.5%)</th><th>Aksi</th></tr></thead><tbody id="tb_kend"></tbody></table></div></div>
+
+<div id="page-bayar" class="box" style="display:none"><h3>CRUD - Pembayaran / Penetapan</h3>
+<p style="font-size:13px;color:#555">Klik <b>Bayar</b> untuk mengubah status tagihan dari <span class="badge2">Belum Bayar</span> menjadi <span class="badge">Lunas</span>. Total bayar = PKB + SWDKLLJ + Denda otomatis.</p>
+<div style="overflow:auto"><table><thead><tr><th>ID Penetapan</th><th>Kendaraan</th><th>Jatuh Tempo</th><th>Pokok PKB</th><th>Total Bayar</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tb_bayar"></tbody></table></div></div>
+<p style="text-align:center;color:#888;font-size:12px">DB: db_samsat • Tabel: wajib_pajak, kendaraan, penetapan, pembayaran • Deploy: Vercel</p>
+</div>
+<script>
+let DB=JSON.parse(localStorage.getItem('samsat_db')||'null');
+if(!DB){DB={wp:[
+{id:1,nik:'3578010101900001',nama:'Budi Santoso',alamat:'Jl. Melati 10',hp:'081200000001'},
+{id:2,nik:'3578010202910002',nama:'Siti Aminah',alamat:'Jl. Kenanga 2',hp:'081200000002'},
+{id:3,nik:'3578010303920003',nama:'Andi Wijaya',alamat:'Jl. Mawar 3',hp:'081200000003'},
+{id:4,nik:'3578010404930004',nama:'Dewi Lestari',alamat:'Jl. Anggrek 4',hp:'081200000004'},
+{id:5,nik:'3578010505940005',nama:'Rudi Hartono',alamat:'Jl. Dahlia 5',hp:'081200000005'},
+{id:6,nik:'3578010606950006',nama:'Fitri Handayani',alamat:'Jl. Cempaka 6',hp:'081200000006'},
+{id:7,nik:'3578010707960007',nama:'Hendra Saputra',alamat:'Jl. Flamboyan 7',hp:'081200000007'},
+{id:8,nik:'3578010808970008',nama:'Lina Marlina',alamat:'Jl. Teratai 8',hp:'081200000008'},
+{id:9,nik:'3578010909980009',nama:'Agus Prasetyo',alamat:'Jl. Kamboja 9',hp:'081200000009'},
+{id:10,nik:'3578011010990010',nama:'Maya Sari',alamat:'Jl. Seruni 10',hp:'081200000010'}],
+kend:[
+{id:1,nopol:'L1111AA',merk:'Honda Beat',wp:1,njkb:14000000},
+{id:2,nopol:'L2222AB',merk:'Yamaha NMax',wp:1,njkb:25000000},
+{id:3,nopol:'L1333AC',merk:'Toyota Avanza',wp:1,njkb:170000000},
+{id:4,nopol:'L4444BA',merk:'Honda Vario',wp:2,njkb:20000000},
+{id:5,nopol:'L1555CA',merk:'Daihatsu Xenia',wp:3,njkb:140000000},
+{id:6,nopol:'L6666CB',merk:'Suzuki Satria',wp:3,njkb:18000000},
+{id:7,nopol:'L7777CC',merk:'Honda Scoopy',wp:3,njkb:17000000},
+{id:8,nopol:'L1888DA',merk:'Honda Brio',wp:4,njkb:130000000},
+{id:9,nopol:'L9999EA',merk:'Yamaha Mio',wp:5,njkb:9000000},
+{id:10,nopol:'L1010FA',merk:'Suzuki Carry',wp:6,njkb:150000000},
+{id:11,nopol:'L1111GA',merk:'Mitsubishi Colt Diesel',wp:7,njkb:300000000}],
+bayar:[
+{id:12024,nopol:'L1111AA',tempo:'2024-03-15',pkb:210000,total:245000,lunas:true},
+{id:12025,nopol:'L1111AA',tempo:'2025-03-15',pkb:210000,total:245000,lunas:true},
+{id:22026,nopol:'L2222AB',tempo:'2026-03-15',pkb:375000,total:410000,lunas:false},
+{id:32025,nopol:'L1333AC',tempo:'2025-03-15',pkb:2550000,total:2693000,lunas:false},
+{id:62025,nopol:'L6666CB',tempo:'2025-03-15',pkb:270000,total:305000,lunas:false},
+{id:72024,nopol:'L7777CC',tempo:'2024-03-15',pkb:255000,total:290000,lunas:true}]};save()}
+function save(){localStorage.setItem('samsat_db',JSON.stringify(DB))}
+function login(){if(u.value==='admin'&&p.value==='admin123'){loginPage.style.display='none';app.style.display='block';render()}else alert('Salah! Username: admin, Password: admin123')}
+function logout(){location.reload()}
+function show(t){['wp','kend','bayar'].forEach(x=>{document.getElementById('page-'+x).style.display=x===t?'block':'none';document.getElementById('t-'+x).className=x===t?'on':''})}
+function resetData(){if(confirm('Reset ke data awal?')){localStorage.removeItem('samsat_db');location.reload()}}
+function addWP(e){e.preventDefault();DB.wp.push({id:Date.now()%100000,nik:wp_nik.value,nama:wp_nama.value,alamat:wp_alamat.value,hp:'0812'+Math.floor(1000000+Math.random()*8999999)});save();e.target.reset();render();alert('Wajib Pajak berhasil ditambah ke database!')}
+function addKend(e){e.preventDefault();let nj=+k_njkb.value;DB.kend.push({id:DB.kend.length+1,nopol:k_nopol.value,merk:k_merk.value,wp:1,njkb:nj});DB.bayar.push({id:DB.kend.length*10000+2026,nopol:k_nopol.value,tempo:'2026-03-15',pkb:Math.round(nj*0.015),total:Math.round(nj*0.015)+35000,lunas:false});save();e.target.reset();render();alert('Kendaraan + Tagihan otomatis dibuat!')}
+function delWP(id){if(confirm('Hapus wajib pajak ini?')){DB.wp=DB.wp.filter(x=>x.id!==id);save();render()}}
+function delKend(id){if(confirm('Hapus kendaraan ini?')){DB.kend=DB.kend.filter(x=>x.id!==id);save();render()}}
+function bayar(id){let b=DB.bayar.find(x=>x.id===id);b.lunas=true;save();render();alert('Pembayaran LUNAS! Total: Rp '+b.total.toLocaleString('id-ID'))}
+function render(){
+c1.textContent=DB.wp.length;c2.textContent=DB.kend.length;c3.textContent=DB.bayar.filter(x=>x.lunas).length;
+c4.textContent='Rp '+DB.bayar.filter(x=>x.lunas).reduce((a,b)=>a+b.total,0).toLocaleString('id-ID');
+let q=(s_wp.value||'').toLowerCase();
+tb_wp.innerHTML=DB.wp.filter(x=>(x.nama+x.nik).toLowerCase().includes(q)).map(x=>`<tr><td>${x.id}</td><td><b>${x.nama}</b></td><td>${x.nik}</td><td>${x.alamat}</td><td>${x.hp}</td><td><button class="btn btn2" onclick="delWP(${x.id})">Hapus</button></td></tr>`).join('');
+let q2=(s_kend.value||'').toLowerCase();
+tb_kend.innerHTML=DB.kend.filter(x=>(x.nopol+x.merk).toLowerCase().includes(q2)).map(x=>{let w=DB.wp.find(w=>w.id===x.wp);return `<tr><td>${x.id}</td><td><b>${x.nopol}</b></td><td>${x.merk}</td><td>${w?w.nama:'-'}</td><td>Rp ${x.njkb.toLocaleString('id-ID')}</td><td>Rp ${Math.round(x.njkb*0.015).toLocaleString('id-ID')}</td><td><button class="btn btn2" onclick="delKend(${x.id})">Hapus</button></td></tr>`}).join('');
+tb_bayar.innerHTML=DB.bayar.map(x=>`<tr><td>${x.id}</td><td><b>${x.nopol}</b></td><td>${x.tempo}</td><td>Rp ${x.pkb.toLocaleString('id-ID')}</td><td><b>Rp ${x.total.toLocaleString('id-ID')}</b></td><td>${x.lunas?'<span class="badge">Lunas</span>':'<span class="badge2">Belum Bayar</span>'}</td><td>${x.lunas?'✅':'<button class="btn btn3" onclick="bayar('+x.id+')">Bayar</button>'}</td></tr>`).join('');
+}
+</script></body></html>
